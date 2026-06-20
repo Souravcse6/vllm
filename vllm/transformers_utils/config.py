@@ -1059,6 +1059,11 @@ def try_get_safetensors_metadata(
             get_safetensors_metadata_partial, "Error retrieving safetensors"
         )
     except Exception:
+        logger.debug(
+            "Failed to get safetensors metadata for %s",
+            model,
+            exc_info=True,
+        )
         return None
 
 
@@ -1074,6 +1079,11 @@ def try_get_tokenizer_config(
             revision=revision,
         )
     except Exception:
+        logger.debug(
+            "Failed to get tokenizer config for %s",
+            pretrained_model_name_or_path,
+            exc_info=True,
+        )
         return None
 
 
@@ -1110,6 +1120,11 @@ def try_get_dense_modules(
             layer_configs.append(layer_config)
         return layer_configs
     except Exception:
+        logger.debug(
+            "Failed to get dense modules for %s",
+            model,
+            exc_info=True,
+        )
         return None
 
 

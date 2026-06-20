@@ -13,6 +13,7 @@ from transformers import MiniCPMV4_6Config
 
 from vllm.config import VllmConfig
 from vllm.distributed import get_tensor_model_parallel_world_size
+from vllm.logger import init_logger
 from vllm.model_executor.layers.activation import get_act_fn
 from vllm.model_executor.layers.attention import MMEncoderAttention
 from vllm.model_executor.layers.linear import (
@@ -68,6 +69,8 @@ from .utils import (
     maybe_prefix,
 )
 from .vision import is_vit_use_data_parallel
+
+logger = init_logger(__name__)
 
 
 def _minicpmv4_6_field_config(hf_inputs: Mapping[str, torch.Tensor]):
@@ -472,7 +475,11 @@ class MiniCPMV4_6ProcessingInfo(MiniCPMVProcessingInfo):
             if video_processor is not None:
                 return int(getattr(video_processor, "max_slice_nums", 9))
         except Exception:
-            pass
+            logger.debug(
+                "Failed to get video max slice num from processor, "
+                "falling back to image max slice num",
+                exc_info=True,
+            )
         return self.get_image_max_slice_num()
 
     def _get_downsample_mode(

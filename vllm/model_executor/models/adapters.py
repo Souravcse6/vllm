@@ -411,7 +411,12 @@ def _get_language_model_for_seq_cls(model) -> nn.Module:
             if lm is not model:
                 return lm
         except Exception:
-            pass
+            logger.debug(
+                "get_language_model() failed for %s, "
+                "falling back to attribute-based detection",
+                type(model).__name__,
+                exc_info=True,
+            )
 
     for attr_name in ("language_model", "lm", "text_model"):
         if hasattr(model, attr_name):

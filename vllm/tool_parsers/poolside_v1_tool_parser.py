@@ -523,7 +523,7 @@ class PoolsideV1ToolParser(ToolParser):
                 allowed_partial_types,
             )
             return json.loads(json_prefix + partial_str_completion)
-        except Exception:
+        except (json.JSONDecodeError, ValueError):
             return None
 
     def _update_tool_args(

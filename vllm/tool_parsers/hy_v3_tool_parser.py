@@ -186,11 +186,11 @@ class HYV3ToolParser(ToolParser):
         """Deserialize a string value using json.loads then safe_literal_eval."""
         try:
             return json.loads(value)
-        except Exception:
+        except (json.JSONDecodeError, ValueError):
             pass
         try:
             return safe_literal_eval(value)
-        except Exception:
+        except (ValueError, SyntaxError):
             pass
         return value
 
