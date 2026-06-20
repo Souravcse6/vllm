@@ -352,7 +352,7 @@ class ApertusToolParser(ToolParser):
                 _, idx = json.JSONDecoder().raw_decode(s)
                 json_end_idx = len(current_text) - len(s) + idx
                 json_completed, is_inside_tools = True, False
-            except Exception:
+            except (json.JSONDecodeError, ValueError):
                 pass
 
         just_finished = (TOOL_CALLS_SUFFIX in delta_text) or json_completed

@@ -93,7 +93,7 @@ class HunyuanA13BToolParser(ToolParser):
                 try:
                     json.loads(tool_calls_content)
                     return content, tool_calls_content
-                except Exception:
+                except (json.JSONDecodeError, ValueError):
                     continue
         return model_output, None
 

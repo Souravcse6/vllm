@@ -74,8 +74,12 @@ def _maybe_space_split_dict(path: str | PathLike) -> dict[str, str]:
             try:
                 model_name, redirect_name = line.strip().split()
                 parsed_dict[model_name] = redirect_name
-            except Exception:
-                pass
+            except ValueError:
+                logger.debug(
+                    "Skipping malformed line in redirect file %s: %r",
+                    path,
+                    line.strip(),
+                )
     return parsed_dict
 
 

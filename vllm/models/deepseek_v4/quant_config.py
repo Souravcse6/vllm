@@ -89,6 +89,12 @@ class DeepseekV4FP8Config(Fp8Config):
         try:
             hf_config = get_current_vllm_config().model_config.hf_config
         except Exception:
+            from vllm.logger import init_logger
+
+            init_logger(__name__).debug(
+                "vllm_config not yet available for MoE override resolution",
+                exc_info=True,
+            )
             return
         quant_cfg = getattr(hf_config, "quantization_config", None) or {}
         algo = (quant_cfg.get("moe_quant_algo") or "").upper() or None

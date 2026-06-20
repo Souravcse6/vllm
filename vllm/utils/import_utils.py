@@ -437,6 +437,7 @@ def _get_runtime_nccl_version() -> int | None:
         lib.ncclGetVersion(ctypes.byref(version))
         return version.value
     except Exception:
+        logger.debug("Failed to detect NCCL version", exc_info=True)
         return None
 
 
