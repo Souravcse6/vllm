@@ -38,10 +38,12 @@ from vllm.tool_parsers.abstract_tool_parser import (
     ToolParser,
 )
 from vllm.tool_parsers.utils import (
+    deserialize_value,
     extract_types_from_schema,
     find_tool_properties,
+    json_escape_string_content,
     partial_tag_overlap,
-    safe_literal_eval,
+    tools_enabled,
 )
 
 logger = init_logger(__name__)
@@ -102,30 +104,8 @@ class Glm4MoeModelToolParser(ToolParser):
         self._sent_content_idx: int = 0
         self._tool_call_ids: list[str] = []
 
-    @staticmethod
-    def _deserialize(value: str) -> Any:
-        try:
-            return json.loads(value)
-        except json.JSONDecodeError:
-            pass
-
-        try:
-            return safe_literal_eval(value)
-        except (ValueError, SyntaxError):
-            pass
-
-        return value
-
-    @staticmethod
-    def _json_escape_string_content(s: str) -> str:
-        """JSON-escape string content for incremental streaming.
-
-        This escapes the content that goes INSIDE a JSON string (between quotes),
-        not including the surrounding quotes themselves.
-        """
-        if not s:
-            return ""
-        return json.dumps(s, ensure_ascii=False)[1:-1]
+    _deserialize = staticmethod(deserialize_value)
+    _json_escape_string_content = staticmethod(json_escape_string_content)
 
     def _is_string_type(self, tool_name: str, arg_name: str) -> bool:
         tool_properties = find_tool_properties(self.tools, tool_name)
@@ -135,16 +115,7 @@ class Glm4MoeModelToolParser(ToolParser):
         param_types = extract_types_from_schema(param_schema)
         return set(param_types) - {"null"} == {"string"}
 
-    @staticmethod
-    def _tools_enabled(request: ChatCompletionRequest) -> bool:
-        """Return whether tool parsing should be applied for this request."""
-        try:
-            tools = getattr(request, "tools", None)
-            tool_choice = getattr(request, "tool_choice", None)
-            return bool(tools) and tool_choice != "none"
-        except Exception:
-            logger.exception("Failed to determine if tools are enabled.")
-            return False
+    _tools_enabled = staticmethod(tools_enabled)
 
     def adjust_request(
         self, request: ChatCompletionRequest | ResponsesRequest
