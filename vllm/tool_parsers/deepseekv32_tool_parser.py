@@ -30,6 +30,7 @@ from vllm.tool_parsers.utils import (
     coerce_to_schema_type,
     extract_types_from_schema,
     find_tool_properties,
+    json_escape_string_content,
     partial_tag_overlap,
 )
 
@@ -173,9 +174,7 @@ class DeepSeekV32ToolParser(ToolParser):
             return {}
         return find_tool_properties(self.tools, function_name)
 
-    @staticmethod
-    def _json_escape_string_content(text: str) -> str:
-        return json.dumps(text, ensure_ascii=False)[1:-1]
+    _json_escape_string_content = staticmethod(json_escape_string_content)
 
     def extract_tool_calls(
         self,

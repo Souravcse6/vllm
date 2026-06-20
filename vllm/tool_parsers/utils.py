@@ -607,6 +607,51 @@ def coerce_to_schema_type(value: str, schema_type: str | list[str]) -> Any:
         return value
 
 
+def deserialize_value(value: str) -> Any:
+    """Deserialize a string value using json.loads then safe_literal_eval.
+
+    Tries JSON parsing first, then Python literal evaluation, and falls
+    back to returning the raw string.  Used by multiple XML-style tool
+    parsers (GLM-4, Poolside, HY-V3, etc.) that need to convert
+    ``<arg_value>`` content into typed Python objects.
+    """
+    try:
+        return json.loads(value)
+    except json.JSONDecodeError:
+        pass
+    try:
+        return safe_literal_eval(value)
+    except (ValueError, SyntaxError):
+        pass
+    return value
+
+
+def json_escape_string_content(s: str) -> str:
+    """JSON-escape string content for incremental streaming.
+
+    Returns the escaped content that goes INSIDE a JSON string
+    (between quotes), not including the surrounding quotes themselves.
+    """
+    if not s:
+        return ""
+    return json.dumps(s, ensure_ascii=False)[1:-1]
+
+
+def tools_enabled(request: object) -> bool:
+    """Return whether tool parsing should be applied for this request.
+
+    Works with any request object that has ``tools`` and ``tool_choice``
+    attributes (e.g. :class:`ChatCompletionRequest`).
+    """
+    try:
+        tools = getattr(request, "tools", None)
+        tool_choice = getattr(request, "tool_choice", None)
+        return bool(tools) and tool_choice != "none"
+    except Exception:
+        logger.exception("Failed to determine if tools are enabled.")
+        return False
+
+
 def compute_tool_delta(
     previously_sent_args: str,
     new_call: ToolCall,

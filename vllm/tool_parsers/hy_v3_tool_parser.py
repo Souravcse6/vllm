@@ -26,7 +26,7 @@ from vllm.tool_parsers.abstract_tool_parser import (
     Tool,
     ToolParser,
 )
-from vllm.tool_parsers.utils import safe_literal_eval
+from vllm.tool_parsers.utils import deserialize_value
 
 logger = init_logger(__name__)
 
@@ -181,18 +181,7 @@ class HYV3ToolParser(ToolParser):
         except (ValueError, TypeError):
             return None
 
-    @staticmethod
-    def _deserialize(value: str) -> Any:
-        """Deserialize a string value using json.loads then safe_literal_eval."""
-        try:
-            return json.loads(value)
-        except Exception:
-            pass
-        try:
-            return safe_literal_eval(value)
-        except Exception:
-            pass
-        return value
+    _deserialize = staticmethod(deserialize_value)
 
     @staticmethod
     def _parse_value(
