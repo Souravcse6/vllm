@@ -238,6 +238,14 @@ def build_app(
         register_pooling_api_routers(app, supported_tasks, model_config)
 
     app.root_path = args.root_path
+
+    if "*" in args.allowed_origins:
+        logger.warning(
+            "SECURITY WARNING: CORS allowed_origins is set to '*'. "
+            "Any website can make cross-origin requests to this server. "
+            "Use --allowed-origins to restrict in production."
+        )
+
     app.add_middleware(
         CORSMiddleware,
         allow_origins=args.allowed_origins,

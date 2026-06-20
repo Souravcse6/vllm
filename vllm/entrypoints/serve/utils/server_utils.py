@@ -38,7 +38,18 @@ from vllm.v1.engine.exceptions import EngineDeadError, EngineGenerateError
 logger = init_logger("vllm.entrypoints.openai.server_utils")
 
 
-GUARDED_PREFIX = ("/v1", "/v2", "/inference")
+# Paths that are intentionally unauthenticated (health checks, metrics,
+# documentation).  Everything else requires a valid Bearer token when
+# ``--api-key`` is configured.
+UNGUARDED_PATHS = (
+    "/health",
+    "/ping",
+    "/metrics",
+    "/version",
+    "/docs",
+    "/redoc",
+    "/openapi.json",
+)
 
 
 class AuthenticationMiddleware:
@@ -50,7 +61,8 @@ class AuthenticationMiddleware:
     -----
     There are two cases in which authentication is skipped:
         1. The HTTP method is OPTIONS.
-        2. The request path doesn't start with GUARDED_PREFIX (e.g. /health).
+        2. The request path starts with UNGUARDED_PATHS
+           (e.g. /health, /metrics).
     """
 
     def __init__(self, app: ASGIApp, tokens: list[str]) -> None:
@@ -85,8 +97,9 @@ class AuthenticationMiddleware:
         root_path = scope.get("root_path", "")
         url_path = scope["path"].removeprefix(root_path)
         headers = Headers(scope=scope)
-        # Type narrow to satisfy mypy.
-        if url_path.startswith(GUARDED_PREFIX) and not self.verify_token(headers):
+        if url_path.startswith(UNGUARDED_PATHS):
+            return self.app(scope, receive, send)
+        if not self.verify_token(headers):
             response = JSONResponse(content={"error": "Unauthorized"}, status_code=401)
             return response(scope, receive, send)
         return self.app(scope, receive, send)

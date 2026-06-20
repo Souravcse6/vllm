@@ -84,11 +84,14 @@ async def serve_grpc(args: argparse.Namespace):
     # Create servicer
     servicer = VllmEngineServicer(async_llm, start_time)
 
+    # 100 MB default; override with --grpc-max-message-length
+    max_msg_len = getattr(args, "grpc_max_message_length", 100 * 1024 * 1024)
+
     # Create gRPC server
     server = grpc.aio.server(
         options=[
-            ("grpc.max_send_message_length", -1),
-            ("grpc.max_receive_message_length", -1),
+            ("grpc.max_send_message_length", max_msg_len),
+            ("grpc.max_receive_message_length", max_msg_len),
             # Tolerate client keepalive pings every 10s (default 300s is too
             # strict for non-streaming requests where no DATA frames flow
             # during generation)
@@ -104,13 +107,16 @@ async def serve_grpc(args: argparse.Namespace):
     health_servicer = VllmHealthServicer(async_llm)
     health_pb2_grpc.add_HealthServicer_to_server(health_servicer, server)
 
-    # Enable reflection for grpcurl and other tools
-    service_names = (
-        vllm_engine_pb2.DESCRIPTOR.services_by_name["VllmEngine"].full_name,
-        "grpc.health.v1.Health",
-        reflection.SERVICE_NAME,
-    )
-    reflection.enable_server_reflection(service_names, server)
+    # Enable reflection for grpcurl and other tools (opt-out via flag)
+    if getattr(args, "enable_grpc_reflection", True):
+        service_names = (
+            vllm_engine_pb2.DESCRIPTOR.services_by_name["VllmEngine"].full_name,
+            "grpc.health.v1.Health",
+            reflection.SERVICE_NAME,
+        )
+        reflection.enable_server_reflection(service_names, server)
+    else:
+        logger.info("gRPC reflection is disabled.")
 
     # Bind to address
     host = args.host or "0.0.0.0"
@@ -183,6 +189,20 @@ def main():
         type=int,
         default=50051,
         help="Port to bind gRPC server to",
+    )
+    parser.add_argument(
+        "--grpc-max-message-length",
+        type=int,
+        default=100 * 1024 * 1024,
+        help="Max gRPC message size in bytes (default: 100 MB). "
+        "Use -1 for unlimited (not recommended).",
+    )
+    parser.add_argument(
+        "--enable-grpc-reflection",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Enable gRPC server reflection (default: True). "
+        "Disable with --no-enable-grpc-reflection in production.",
     )
     parser = AsyncEngineArgs.add_cli_args(parser)
 
