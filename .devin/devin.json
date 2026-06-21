@@ -1,0 +1,10 @@
+{
+  "project_type": "python",
+  "language": "python",
+  "build_command": "pip install -e .",
+  "test_command": "pytest tests/ -x -v",
+  "lint_command": "pre-commit run --all-files",
+  "format_command": "yapf -r -i vllm/",
+  "package_manager": "pip",
+  "python_version": "3.12"
+}

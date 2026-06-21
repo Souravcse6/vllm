@@ -1,0 +1,10 @@
+{
+  "tools": [
+    {"name": "pytest", "command": "pytest tests/ -x -v", "description": "Run test suite"},
+    {"name": "pre-commit", "command": "pre-commit run --all-files", "description": "Run all linters and formatters"},
+    {"name": "yapf", "command": "yapf -r -i vllm/", "description": "Auto-format Python code"},
+    {"name": "mypy", "command": "mypy vllm/", "description": "Run static type checking"},
+    {"name": "benchmark", "command": "python benchmarks/benchmark_serving.py", "description": "Run serving benchmarks"},
+    {"name": "build", "command": "pip install -e .", "description": "Install in development mode"}
+  ]
+}
